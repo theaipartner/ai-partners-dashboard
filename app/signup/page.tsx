@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signup } from "../signin/actions";
-import { LayoutGrid } from "lucide-react";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -56,9 +56,13 @@ export default function SignUpPage() {
         {/* Logo and Header */}
         <div className="text-center">
           <div className="mb-4 flex justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-blue-600">
-              <LayoutGrid className="h-8 w-8 text-white" />
-            </div>
+            <Image 
+              src="/logo-aip.png" 
+              alt="The AI Partner Logo" 
+              width={64} 
+              height={64}
+              className="rounded-xl"
+            />
           </div>
           <h1 className="text-4xl font-bold text-white">The AI Partner</h1>
           <p className="mt-2 text-slate-400">Create your account</p>

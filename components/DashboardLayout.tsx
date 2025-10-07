@@ -8,6 +8,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -24,13 +25,13 @@ import {
   CheckCircle,
   Mail,
   Phone,
-  LayoutGrid,
   LogOut,
 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import Image from "next/image";
 
 interface Tool {
   id: string;
@@ -60,14 +61,14 @@ const tools: Tool[] = [
     title: "Offer Review",
     description: "Get expert feedback on your offers",
     icon: <CheckCircle className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "landing-page",
     title: "Landing Page Copywriter",
     description: "Create high-converting landing page copy",
     icon: <Globe className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "vsl-creator",
@@ -81,28 +82,28 @@ const tools: Tool[] = [
     title: "Cold Email Reviewer",
     description: "Get feedback on your cold emails",
     icon: <Mail className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "email-marketing",
     title: "Email Marketing Scripts",
     description: "Craft engaging email sequences",
     icon: <Mail className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "sales-call",
     title: "Sales Call Reviewer",
     description: "Get expert feedback on sales call transcripts",
     icon: <Phone className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "sales-script",
     title: "Sales Script Creation",
     description: "Build winning sales conversation scripts",
     icon: <MessageSquare className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
 ];
 
@@ -176,13 +177,17 @@ function DashboardContent({ children, onToolSelect }: DashboardLayoutProps) {
   };
 
   return (
-    <div className="flex h-screen w-full bg-slate-950">
+    <>
         <Sidebar className="border-r border-slate-800 bg-slate-900">
           <SidebarHeader className="border-b border-slate-800 p-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white">
-                <LayoutGrid className="h-6 w-6" />
-              </div>
+            <div className="flex items-center gap-3">
+              <Image 
+                src="/logo-aip.png" 
+                alt="The AI Partner Logo" 
+                width={40} 
+                height={40}
+                className="rounded-lg"
+              />
               <span className="text-xl font-semibold text-white">theaipartner</span>
             </div>
           </SidebarHeader>
@@ -254,11 +259,12 @@ function DashboardContent({ children, onToolSelect }: DashboardLayoutProps) {
           </SidebarFooter>
         </Sidebar>
         
-        <main className="flex-1 overflow-auto">
-          <div className="flex h-14 items-center border-b border-slate-800 bg-slate-900 px-4">
+        <SidebarInset>
+          <header className="flex h-14 items-center gap-4 border-b border-slate-800 bg-slate-900 px-4">
             <SidebarTrigger className="text-slate-400 hover:text-white" />
-          </div>
+          </header>
           
+          <main className="flex-1 overflow-auto bg-slate-950">
           {children || (
             <div className="p-8">
               <div className="mb-8">
@@ -313,8 +319,9 @@ function DashboardContent({ children, onToolSelect }: DashboardLayoutProps) {
               </div>
             </div>
           )}
-        </main>
-      </div>
+          </main>
+        </SidebarInset>
+    </>
   );
 }
 

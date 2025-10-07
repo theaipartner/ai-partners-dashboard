@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import {
   OFFER_CREATOR_STARTER_PROMPTS,
@@ -27,6 +27,7 @@ type OfferCreatorChatKitPanelProps = {
   onOfferAction: (action: OfferAction) => Promise<void>;
   onResponseEnd: () => void;
   onThemeRequest: (scheme: ColorScheme) => void;
+  selectedTemplate: string | null;
 };
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -36,8 +37,10 @@ export function OfferCreatorChatKitPanel({
   onOfferAction,
   onResponseEnd,
   onThemeRequest,
+  selectedTemplate,
 }: OfferCreatorChatKitPanelProps) {
   const [processedOffers] = useState(new Set<string>());
+  const [templateSent, setTemplateSent] = useState(false);
 
   const getClientSecret = useCallback(
     async (currentSecret: string | null) => {
@@ -182,10 +185,37 @@ export function OfferCreatorChatKitPanel({
     },
   });
 
+  // Send template prompt when selected
+  useEffect(() => {
+    if (!chatkit.sendUserMessage || !selectedTemplate || templateSent) return;
+
+    const timer = setTimeout(() => {
+      const templatePrompts: Record<string, string> = {
+        "high-ticket-service": "I want to create a high-ticket service offer (coaching, consulting, or done-for-you service).",
+        "course-program": "I want to create an offer for an online course or training program.",
+        "done-with-you": "I want to create a done-with-you offer where I guide clients through implementation.",
+        "custom": "I want to create a custom offer from scratch. Let's start with the basics.",
+      };
+
+      const prompt = templatePrompts[selectedTemplate];
+      if (prompt) {
+        chatkit.sendUserMessage({ text: prompt });
+        setTemplateSent(true);
+        if (isDev) {
+          console.info("[OfferCreatorChatKitPanel] Template prompt sent:", selectedTemplate);
+        }
+      }
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [chatkit.sendUserMessage, selectedTemplate, templateSent]);
+
   if (isDev) {
     console.debug("[OfferCreatorChatKitPanel] render state", {
       hasControl: Boolean(chatkit.control),
       workflowId: OFFER_CREATOR_WORKFLOW_ID,
+      selectedTemplate,
+      templateSent,
     });
   }
 

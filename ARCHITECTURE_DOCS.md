@@ -149,33 +149,81 @@ Each tool (VSL Creator, Email Reviewer, etc.) will need:
 - Integrated user email display in dashboard sidebar with sign-out functionality
 - Updated environment variables with Supabase credentials
 
+### Phase 7: Business Profile Context Injection ✅
+- Created `/prompts` folder for all Agent Builder system prompts
+- Updated VSL Creator prompt to handle business profile JSON context
+- Modified VSLChatKitPanel to auto-inject business profile from localStorage
+- Profile data sent as first message when VSL Creator opens
+- AI reads back profile details and asks for confirmation before starting
+- Prevents re-asking basic business questions
+- Same pattern can be applied to all other tools (Offer Creator, Email Scripts, etc.)
+
+### Phase 8: All Tools Enabled with Template Selection ✅
+- Created config files for all remaining tools (6 tools)
+- Built `GenericChatKitPanel.tsx` - reusable ChatKit wrapper for all tools
+- Created tool components with template selection screens:
+  - `LandingPageCopywriter.tsx` - 4 templates (lead gen, sales, webinar, custom)
+  - `ColdEmailReviewer.tsx` - 4 templates (review, outreach, follow-up, custom)
+  - `EmailMarketing.tsx` - 4 templates (welcome, nurture, launch, custom)
+  - `SalesCallReviewer.tsx` - 4 templates (discovery, demo, objection, custom)
+  - `SalesScriptCreation.tsx` - 4 templates (discovery, demo, closing, custom)
+  - `OfferReview.tsx` - 4 templates (conversion, pricing, risk-reversal, custom)
+- Each tool has centered welcome text + 4 horizontal template buttons
+- All 9 tools now LIVE and functional
+- All use Offer Creator workflow as placeholder (can swap to unique workflows later)
+
+### Phase 9: Supabase Database Integration ✅
+- Created `business_profiles` table in Supabase with full schema
+- Implemented Row Level Security (RLS) policies:
+  - Users can only view/edit their own profiles
+  - Secure insert/update/delete operations
+  - User-scoped data via `auth.uid()`
+- Updated ProfileSetup.tsx to save/load from Supabase instead of localStorage
+- Updated VSLChatKitPanel to read profile from Supabase for context injection
+- Automatic migration from localStorage to Supabase on first save
+- Profile now persists across login/logout sessions
+- Added `updated_at` trigger for automatic timestamp updates
+
 ### File Structure Updates
 ```
 components/
 ├── ui/                               # shadcn components
-│   ├── button.tsx
-│   ├── card.tsx
-│   ├── badge.tsx
-│   ├── sidebar.tsx
-│   └── navigation-menu.tsx
-├── tools/
-│   ├── ProfileSetup.tsx             # Profile Setup (form-based, no chat)
-│   ├── VSLCreator.tsx               # VSL Creator tool component
-│   └── OfferCreator.tsx             # Offer Creator tool component
-├── DashboardLayout.tsx              # Main dashboard layout
-├── VSLChatKitPanel.tsx              # VSL-specific ChatKit wrapper
-├── OfferCreatorChatKitPanel.tsx     # Offer Creator ChatKit wrapper
-└── ChatKitPanel.tsx                 # Original ChatKit wrapper
+│   ├── button.tsx, card.tsx, badge.tsx
+│   ├── sidebar.tsx, navigation-menu.tsx
+│   ├── separator.tsx, sheet.tsx, skeleton.tsx
+│   ├── tooltip.tsx, input.tsx
+├── tools/                            # All business tool components
+│   ├── ProfileSetup.tsx              # Form-based profile setup
+│   ├── OfferCreator.tsx              # Offer creation with templates
+│   ├── OfferReview.tsx               # Offer review with templates
+│   ├── VSLCreator.tsx                # VSL script creator
+│   ├── LandingPageCopywriter.tsx     # Landing page copy with templates
+│   ├── ColdEmailReviewer.tsx         # Cold email reviewer with templates
+│   ├── EmailMarketing.tsx            # Email sequences with templates
+│   ├── SalesCallReviewer.tsx         # Sales call analysis with templates
+│   └── SalesScriptCreation.tsx       # Sales script builder with templates
+├── ChatKitPanel.tsx                  # Original ChatKit wrapper
+├── VSLChatKitPanel.tsx               # VSL-specific wrapper
+├── OfferCreatorChatKitPanel.tsx      # Offer Creator wrapper
+├── GenericChatKitPanel.tsx           # Reusable wrapper for all tools
+├── DashboardLayout.tsx               # Main dashboard layout
+└── ErrorOverlay.tsx                  # Error handling UI
 
 lib/
 ├── supabase/
 │   ├── client.ts                    # Browser Supabase client
 │   ├── server.ts                    # Server Supabase client
 │   └── middleware.ts                # Auth middleware logic
-├── config.ts                        # Original config
-├── vsl-config.ts                    # VSL-specific config
+├── config.ts                        # Base config
+├── vsl-config.ts                    # VSL tool config
 ├── offer-creator-config.ts          # Offer Creator config
-└── utils.ts                         # shadcn utility functions
+├── offer-review-config.ts           # Offer Review config
+├── landing-page-config.ts           # Landing Page config
+├── cold-email-config.ts             # Cold Email config
+├── email-marketing-config.ts        # Email Marketing config
+├── sales-call-config.ts             # Sales Call config
+├── sales-script-config.ts           # Sales Script config
+└── utils.ts                         # shadcn utilities
 
 app/
 ├── signin/
@@ -187,6 +235,11 @@ app/
 │   └── callback/
 │       └── route.ts                 # Auth callback handler
 └── ...
+
+prompts/
+├── README.md                        # Prompts documentation
+├── vsl-creator-prompt.md            # VSL Creator Agent Builder prompt
+└── offer-creator-prompt.md          # Offer Creator Agent Builder prompt
 
 middleware.ts                        # Root middleware for auth protection
 ```
@@ -231,38 +284,48 @@ npm run dev
 
 **Using the Dashboard:**
 - You'll see your email displayed in the sidebar footer
-- Click "Launch Tool" on any active tool:
-  - **Profile Setup** - Form-based business profile (saves to localStorage)
-  - **VSL Script Creation** - AI-powered VSL scripts
-  - **Offer Creation** - AI-powered offer creation
-  - Other tools - Coming soon (using placeholder workflows)
-- Profile Setup saves immediately to localStorage (ready for Supabase integration)
-- Chat tools let you create content with AI assistance
+- **ALL 9 TOOLS ARE NOW LIVE!** Click "Launch Tool" on any:
+  1. **Profile Setup** - Form-based business profile (saves to localStorage)
+  2. **Offer Creation** - 4 templates (high-ticket, course, done-with-you, custom)
+  3. **Offer Review** - 4 templates (conversion audit, pricing, risk-reversal, general)
+  4. **Landing Page Copywriter** - 4 templates (lead gen, sales, webinar, custom)
+  5. **VSL Script Creation** - AI-powered VSL scripts (auto-injects profile)
+  6. **Cold Email Reviewer** - 4 templates (review, outreach, follow-up, custom)
+  7. **Email Marketing Scripts** - 4 templates (welcome, nurture, launch, custom)
+  8. **Sales Call Reviewer** - 4 templates (discovery, demo, objection, general)
+  9. **Sales Script Creation** - 4 templates (discovery, demo, closing, custom)
+- Each tool shows template selection screen, then opens chat when template is clicked
+- Profile Setup saves to localStorage (ready for Supabase integration)
+- VSL Creator auto-injects your business profile for personalized assistance
 - Click "Sign Out" in the sidebar to log out
 
 ## Next Steps
 
 ### Immediate Tasks:
 1. ✅ ~~Add authentication~~ (Complete - Supabase Auth with signin/signup)
-2. **Create database tables** in Supabase for:
-   - Business profiles (migrate from localStorage)
-   - VSL scripts
-   - Offers
-   - User-generated content
-3. **Implement real save functionality** connecting to Supabase
-4. **Add Row Level Security (RLS)** policies for data protection
-5. **Create placeholder components** for the remaining 6 tools
+2. ✅ ~~Create all 9 tools~~ (Complete - All tools live with template selection)
+3. ✅ ~~Create business profiles table~~ (Complete - Full Supabase integration with RLS)
+4. **Create additional database tables** in Supabase for:
+   - VSL scripts (user-generated VSL content)
+   - Offers (user-generated offers)
+   - Email campaigns (user-generated email sequences)
+   - Sales scripts (user-generated sales scripts)
+   - Landing pages (user-generated landing page copy)
+5. **Implement save functionality** for AI-generated content in all tools
+6. **Create unique workflows** in Agent Builder for each tool (currently using placeholders)
 
-### Tool Development Priority:
-1. ✅ Profile Setup (Complete - Form-based)
-2. ✅ VSL Script Creation (Complete - Chat-based)
-3. ✅ Offer Creation (Complete - Chat-based)
-4. Landing Page Copywriter
-5. Email Marketing Scripts
-6. Cold Email Reviewer
-7. Sales Script Creation
-8. Offer Review
-9. Sales Call Reviewer
+### Tool Development Status:
+1. ✅ Profile Setup (Complete - Form-based, localStorage)
+2. ✅ Offer Creation (Complete - Custom workflow, template selection)
+3. ✅ VSL Script Creation (Complete - Custom workflow, profile injection)
+4. ✅ Offer Review (Complete - Template selection, placeholder workflow)
+5. ✅ Landing Page Copywriter (Complete - Template selection, placeholder workflow)
+6. ✅ Cold Email Reviewer (Complete - Template selection, placeholder workflow)
+7. ✅ Email Marketing Scripts (Complete - Template selection, placeholder workflow)
+8. ✅ Sales Call Reviewer (Complete - Template selection, placeholder workflow)
+9. ✅ Sales Script Creation (Complete - Template selection, placeholder workflow)
+
+**ALL TOOLS ARE LIVE!** Tools 4-9 use placeholder workflow IDs and can be swapped to unique workflows when created in Agent Builder.
 
 ### OpenAI Agent Builder Integration:
 For chat-based tools, you'll need to:

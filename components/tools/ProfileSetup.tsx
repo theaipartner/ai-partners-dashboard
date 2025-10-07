@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Save, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 
 interface ProfileSetupProps {
   onBack?: () => void;
@@ -22,7 +23,7 @@ interface BusinessProfile {
   idealClients: string;
 }
 
-const STORAGE_KEY = "theaipartner_business_profile";
+const STORAGE_KEY = "theaipartner_business_profile"; // Keep for migration
 
 export function ProfileSetup({ onBack }: ProfileSetupProps) {
   const [profile, setProfile] = useState<BusinessProfile>({
@@ -37,20 +38,64 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
     idealClients: "",
   });
   const [isSaved, setIsSaved] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const supabase = createClient();
 
-  // Load profile from localStorage on mount
+  // Load profile from Supabase on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
+    async function loadProfile() {
       try {
-        const parsed = JSON.parse(saved);
-        setProfile(parsed);
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          console.log("No authenticated user");
+          setIsLoading(false);
+          return;
+        }
+        
+        setUserId(user.id);
+
+        // Fetch profile from Supabase
+        const { data, error } = await supabase
+          .from('business_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+
+        if (error && error.code !== 'PGRST116') { // PGRST116 = no rows
+          console.error("Failed to load profile:", error);
+        } else if (data) {
+          // Map database fields to component state
+          setProfile({
+            businessName: data.business_name || "",
+            slogan: data.slogan || "",
+            founded: data.founded || "",
+            headquarters: data.headquarters || "",
+            international: data.international || false,
+            description: data.description || "",
+            mission: data.mission || "",
+            services: data.services || "",
+            idealClients: data.ideal_clients || "",
+          });
+        } else {
+          // Try to migrate from localStorage if no Supabase profile
+          const localData = localStorage.getItem(STORAGE_KEY);
+          if (localData) {
+            const parsed = JSON.parse(localData);
+            setProfile(parsed);
+            console.log("Migrated profile from localStorage");
+          }
+        }
       } catch (error) {
         console.error("Failed to load profile:", error);
+      } finally {
+        setIsLoading(false);
       }
     }
-  }, []);
+
+    loadProfile();
+  }, [supabase]);
 
   const handleUpdate = (field: keyof BusinessProfile, value: string | boolean) => {
     setProfile((prev) => ({ ...prev, [field]: value }));
@@ -58,18 +103,46 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
   };
 
   const handleSaveProfile = useCallback(async () => {
+    if (!userId) {
+      console.error("No user ID available");
+      return;
+    }
+
     setIsLoading(true);
     setIsSaved(false);
 
     try {
-      // Save to localStorage
+      // Map component state to database fields
+      const profileData = {
+        user_id: userId,
+        business_name: profile.businessName,
+        slogan: profile.slogan,
+        founded: profile.founded,
+        headquarters: profile.headquarters,
+        international: profile.international,
+        description: profile.description,
+        mission: profile.mission,
+        services: profile.services,
+        ideal_clients: profile.idealClients,
+      };
+
+      // Upsert to Supabase (insert or update if exists)
+      const { error } = await supabase
+        .from('business_profiles')
+        .upsert(profileData, { 
+          onConflict: 'user_id',
+          ignoreDuplicates: false 
+        });
+
+      if (error) {
+        console.error("Failed to save profile to Supabase:", error);
+        throw error;
+      }
+
+      // Also save to localStorage as backup
       localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
       
-      // TODO: Save to Supabase when integrated
-      console.log("Profile saved:", profile);
-
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      console.log("Profile saved to Supabase:", profileData);
       
       setIsSaved(true);
       
@@ -77,10 +150,11 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
       setTimeout(() => setIsSaved(false), 3000);
     } catch (error) {
       console.error("Failed to save profile:", error);
+      alert("Failed to save profile. Please try again.");
     } finally {
       setIsLoading(false);
     }
-  }, [profile]);
+  }, [profile, userId, supabase]);
 
   return (
     <div className="flex h-full flex-col bg-slate-950">

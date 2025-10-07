@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import {
   VSL_STARTER_PROMPTS,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/vsl-config";
 import { CREATE_SESSION_ENDPOINT } from "@/lib/config";
 import type { ColorScheme } from "@/hooks/useColorScheme";
+import { createClient } from "@/lib/supabase/client";
 
 export type VSLAction = {
   type: "save_script" | "export_script";
@@ -30,6 +31,7 @@ type VSLChatKitPanelProps = {
 };
 
 const isDev = process.env.NODE_ENV !== "production";
+const STORAGE_KEY = "theaipartner_business_profile"; // Fallback only
 
 export function VSLChatKitPanel({
   theme,
@@ -38,6 +40,8 @@ export function VSLChatKitPanel({
   onThemeRequest,
 }: VSLChatKitPanelProps) {
   const [processedScripts] = useState(new Set<string>());
+  const [profileInjected, setProfileInjected] = useState(false);
+  const supabase = createClient();
 
   const getClientSecret = useCallback(
     async (currentSecret: string | null) => {
@@ -111,8 +115,8 @@ export function VSLChatKitPanel({
       radius: "round",
     },
     startScreen: {
-      greeting: VSL_GREETING,
-      prompts: VSL_STARTER_PROMPTS,
+      greeting: "👋 Hey! I'm loading your business profile...",
+      prompts: [],
     },
     composer: {
       placeholder: VSL_PLACEHOLDER,
@@ -182,10 +186,96 @@ export function VSLChatKitPanel({
     },
   });
 
+  // Inject business profile when ChatKit is ready
+  useEffect(() => {
+    if (!chatkit.sendUserMessage || profileInjected) return;
+
+    // Small delay to ensure ChatKit is fully initialized
+    const timer = setTimeout(async () => {
+      try {
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          chatkit.sendUserMessage({ 
+            text: "Please sign in to use this tool." 
+          });
+          setProfileInjected(true);
+          return;
+        }
+
+        // Fetch profile from Supabase
+        const { data, error } = await supabase
+          .from('business_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+
+        if (data) {
+          // Map database fields to friendly format
+          const profile = {
+            businessName: data.business_name,
+            slogan: data.slogan,
+            founded: data.founded,
+            headquarters: data.headquarters,
+            international: data.international,
+            description: data.description,
+            mission: data.mission,
+            services: data.services,
+            idealClients: data.ideal_clients,
+          };
+          
+          // Send profile as initial context message
+          const contextMessage = `BUSINESS PROFILE CONTEXT:
+
+${JSON.stringify(profile, null, 2)}
+
+Please acknowledge this profile and confirm the details before we start creating the VSL.`;
+
+          chatkit.sendUserMessage({ text: contextMessage });
+          setProfileInjected(true);
+
+          if (isDev) {
+            console.info("[VSLChatKitPanel] Business profile injected from Supabase", profile);
+          }
+        } else {
+          // No profile found - try localStorage as fallback
+          const localData = localStorage.getItem(STORAGE_KEY);
+          if (localData) {
+            const profile = JSON.parse(localData);
+            const contextMessage = `BUSINESS PROFILE CONTEXT:
+
+${JSON.stringify(profile, null, 2)}
+
+Please acknowledge this profile and confirm the details before we start creating the VSL.`;
+            chatkit.sendUserMessage({ text: contextMessage });
+            if (isDev) {
+              console.info("[VSLChatKitPanel] Profile injected from localStorage (migration)");
+            }
+          } else {
+            // No profile at all
+            chatkit.sendUserMessage({ 
+              text: "I don't see a business profile set up yet. Please go to Profile Setup first to save your business details, then come back here. This helps me create a much better VSL for you!" 
+            });
+            if (isDev) {
+              console.warn("[VSLChatKitPanel] No business profile found");
+            }
+          }
+          setProfileInjected(true);
+        }
+      } catch (error) {
+        console.error("[VSLChatKitPanel] Failed to inject profile:", error);
+        setProfileInjected(true);
+      }
+    }, 1000); // 1 second delay
+
+    return () => clearTimeout(timer);
+  }, [chatkit.sendUserMessage, profileInjected, supabase]);
+
   if (isDev) {
     console.debug("[VSLChatKitPanel] render state", {
       hasControl: Boolean(chatkit.control),
       workflowId: VSL_WORKFLOW_ID,
+      profileInjected,
     });
   }
 
