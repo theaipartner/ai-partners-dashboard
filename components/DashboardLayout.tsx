@@ -3,7 +3,6 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -14,12 +13,10 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   Home,
   FileText,
-  Settings,
   User,
   MessageSquare,
   Globe,
@@ -30,7 +27,10 @@ import {
   LayoutGrid,
   LogOut,
 } from "lucide-react";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 interface Tool {
   id: string;
@@ -46,14 +46,14 @@ const tools: Tool[] = [
     title: "Profile Setup",
     description: "Set up your business context for personalized content",
     icon: <User className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "offer-creation",
     title: "Offer Creation",
     description: "Create irresistible offers that convert",
     icon: <PenTool className="h-6 w-6" />,
-    available: false,
+    available: true,
   },
   {
     id: "offer-review",
@@ -109,6 +109,63 @@ const tools: Tool[] = [
 interface DashboardLayoutProps {
   children?: ReactNode;
   onToolSelect?: (toolId: string) => void;
+}
+
+function UserSection() {
+  const router = useRouter();
+  const [user, setUser] = useState<SupabaseUser | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const supabase = createClient();
+
+  useEffect(() => {
+    // Get initial user
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
+    });
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase.auth]);
+
+  const handleSignOut = async () => {
+    setIsLoading(true);
+    await supabase.auth.signOut();
+    router.push("/signin");
+    setIsLoading(false);
+  };
+
+  const userEmail = user?.email || "Loading...";
+  const userInitial = user?.email?.charAt(0).toUpperCase() || "U";
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-medium text-white">
+          {userInitial}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-white truncate">{userEmail}</p>
+          <p className="text-xs text-slate-400">Agency Owner</p>
+        </div>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleSignOut}
+        disabled={isLoading}
+        className="mt-2 w-full justify-start text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+      >
+        <LogOut className="mr-2 h-4 w-4" />
+        {isLoading ? "Signing out..." : "Sign Out"}
+      </Button>
+    </>
+  );
 }
 
 function DashboardContent({ children, onToolSelect }: DashboardLayoutProps) {
@@ -193,23 +250,7 @@ function DashboardContent({ children, onToolSelect }: DashboardLayoutProps) {
           </SidebarContent>
           
           <SidebarFooter className="border-t border-slate-800 p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-medium text-white">
-                T
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-white">test@gmail.com</p>
-                <p className="text-xs text-slate-400">Agency Owner</p>
-              </div>
-            </div>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="mt-2 w-full justify-start text-slate-400 hover:bg-slate-800 hover:text-white"
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign Out
-            </Button>
+            <UserSection />
           </SidebarFooter>
         </Sidebar>
         

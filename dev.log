@@ -1,0 +1,68 @@
+
+> openai-chatkit-starter-app@0.1.0 dev
+> next dev
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of /Users/mbs/pnpm-lock.yaml as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * /Users/mbs/Desktop/Desktop/Projects/openai/AI Partners Dashboard/package-lock.json
+
+   ▲ Next.js 15.5.4
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.158:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 1224ms
+ ✓ Compiled /api/create-session in 463ms (411 modules)
+[create-session] handling request {
+  resolvedWorkflowId: 'wf_68e48d51e9148190aed1e57d0845bb2b0f045601c6094bf9',
+  body: '{"workflow":{"id":"wf_68e48d51e9148190aed1e57d0845bb2b0f045601c6094bf9"}}'
+}
+[create-session] upstream response { status: 500, statusText: 'Internal Server Error' }
+OpenAI ChatKit session creation failed {
+  status: 500,
+  statusText: 'Internal Server Error',
+  body: {
+  error: {
+  message: 'The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID a5ffe1b3-0b8b-9e4a-8298-66bbae68c625 in your email.)',
+  type: 'server_error',
+  param: null,
+  code: null
+}
+}
+}
+ POST /api/create-session 500 in 3293ms
+ ○ Compiling / ...
+ ✓ Compiled / in 881ms (818 modules)
+[create-session] handling request {
+  resolvedWorkflowId: 'wf_68e48d51e9148190aed1e57d0845bb2b0f045601c6094bf9',
+  body: '{}'
+}
+[create-session] upstream response { status: 500, statusText: 'Internal Server Error' }
+OpenAI ChatKit session creation failed {
+  status: 500,
+  statusText: 'Internal Server Error',
+  body: {
+  error: {
+  message: 'The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID fa7ab0d4-0aa0-4a16-b947-752ae50697d5 in your email.)',
+  type: 'server_error',
+  param: null,
+  code: null
+}
+}
+}
+ POST /api/create-session 500 in 1141ms
+ ✓ Compiled in 952ms (832 modules)
+ ✓ Compiled in 179ms (832 modules)
+ ✓ Compiled in 212ms (832 modules)
+ ✓ Compiled in 66ms (363 modules)
+ ✓ Compiled in 221ms (363 modules)
+ ✓ Compiled in 165ms (363 modules)
+ ✓ Compiled in 102ms (363 modules)
+ ✓ Compiled in 65ms (363 modules)
+ ✓ Compiled in 86ms (363 modules)
+ ✓ Compiled in 73ms (363 modules)
+[?25h
