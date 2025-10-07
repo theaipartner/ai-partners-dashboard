@@ -1,34 +1,36 @@
 "use client";
 
-import { useCallback } from "react";
-import { ChatKitPanel, type FactAction } from "@/components/ChatKitPanel";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { useState } from "react";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { VSLCreator } from "@/components/tools/VSLCreator";
+
+type CurrentView = "dashboard" | "vsl-creator" | string;
 
 export default function App() {
-  const { scheme, setScheme } = useColorScheme();
+  const [currentView, setCurrentView] = useState<CurrentView>("dashboard");
 
-  const handleWidgetAction = useCallback(async (action: FactAction) => {
-    if (process.env.NODE_ENV !== "production") {
-      console.info("[ChatKitPanel] widget action", action);
-    }
-  }, []);
+  const handleToolSelect = (toolId: string) => {
+    setCurrentView(toolId);
+  };
 
-  const handleResponseEnd = useCallback(() => {
-    if (process.env.NODE_ENV !== "production") {
-      console.debug("[ChatKitPanel] response end");
+  const handleBackToDashboard = () => {
+    setCurrentView("dashboard");
+  };
+
+  const renderContent = () => {
+    switch (currentView) {
+      case "vsl-creator":
+        return <VSLCreator onBack={handleBackToDashboard} />;
+      default:
+        return null;
     }
-  }, []);
+  };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-6 py-6 dark:bg-slate-950">
-      <div className="mx-auto w-full max-w-5xl">
-        <ChatKitPanel
-          theme={scheme}
-          onWidgetAction={handleWidgetAction}
-          onResponseEnd={handleResponseEnd}
-          onThemeRequest={setScheme}
-        />
-      </div>
-    </main>
+    <div className="h-screen w-full">
+      <DashboardLayout onToolSelect={handleToolSelect}>
+        {renderContent()}
+      </DashboardLayout>
+    </div>
   );
 }
