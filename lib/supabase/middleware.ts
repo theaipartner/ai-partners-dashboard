@@ -39,11 +39,24 @@ export async function updateSession(request: NextRequest) {
     !user &&
     !request.nextUrl.pathname.startsWith('/signin') &&
     !request.nextUrl.pathname.startsWith('/signup') &&
-    !request.nextUrl.pathname.startsWith('/auth')
+    !request.nextUrl.pathname.startsWith('/auth') &&
+    !request.nextUrl.pathname.startsWith('/landing')
   ) {
-    // no user, redirect to signin page
+    // no user, redirect to landing page
     const url = request.nextUrl.clone()
-    url.pathname = '/signin'
+    url.pathname = '/landing'
+    return NextResponse.redirect(url)
+  }
+
+  // If user exists but on signin/signup pages, redirect to dashboard
+  if (
+    user &&
+    (request.nextUrl.pathname.startsWith('/signin') ||
+     request.nextUrl.pathname.startsWith('/signup') ||
+     request.nextUrl.pathname === '/landing')
+  ) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
     return NextResponse.redirect(url)
   }
 

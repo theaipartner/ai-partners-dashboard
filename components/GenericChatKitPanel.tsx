@@ -4,6 +4,7 @@ import { useCallback, useState, useEffect } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import { CREATE_SESSION_ENDPOINT } from "@/lib/config";
 import type { ColorScheme } from "@/hooks/useColorScheme";
+import { createClient } from "@/lib/supabase/client";
 
 type GenericChatKitPanelProps = {
   theme: ColorScheme;
@@ -23,6 +24,7 @@ export function GenericChatKitPanel({
   onThemeRequest,
 }: GenericChatKitPanelProps) {
   const [templateSent, setTemplateSent] = useState(false);
+  const supabase = createClient();
 
   const getClientSecret = useCallback(
     async (currentSecret: string | null) => {
@@ -38,6 +40,7 @@ export function GenericChatKitPanel({
       }
 
       try {
+        const { data: { user } = { user: null } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } } as unknown as { data: { user: { id: string } | null } }));
         const response = await fetch(CREATE_SESSION_ENDPOINT, {
           method: "POST",
           headers: {
@@ -45,6 +48,7 @@ export function GenericChatKitPanel({
           },
           body: JSON.stringify({
             workflow: { id: workflowId },
+            scope: { user_id: user?.id ?? null },
           }),
         });
 
@@ -65,7 +69,7 @@ export function GenericChatKitPanel({
         throw error instanceof Error ? error : new Error("Unable to start ChatKit session.");
       }
     },
-    [workflowId]
+    [workflowId, supabase]
   );
 
   const chatkit = useChatKit({

@@ -23,7 +23,7 @@ interface BusinessProfile {
   idealClients: string;
 }
 
-const STORAGE_KEY = "theaipartner_business_profile"; // Keep for migration
+// Removed localStorage usage to avoid cross-account leakage
 
 export function ProfileSetup({ onBack }: ProfileSetupProps) {
   const [profile, setProfile] = useState<BusinessProfile>({
@@ -78,14 +78,6 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
             services: data.services || "",
             idealClients: data.ideal_clients || "",
           });
-        } else {
-          // Try to migrate from localStorage if no Supabase profile
-          const localData = localStorage.getItem(STORAGE_KEY);
-          if (localData) {
-            const parsed = JSON.parse(localData);
-            setProfile(parsed);
-            console.log("Migrated profile from localStorage");
-          }
         }
       } catch (error) {
         console.error("Failed to load profile:", error);
@@ -139,9 +131,6 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
         throw error;
       }
 
-      // Also save to localStorage as backup
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      
       console.log("Profile saved to Supabase:", profileData);
       
       setIsSaved(true);

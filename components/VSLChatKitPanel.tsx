@@ -31,7 +31,7 @@ type VSLChatKitPanelProps = {
 };
 
 const isDev = process.env.NODE_ENV !== "production";
-const STORAGE_KEY = "theaipartner_business_profile"; // Fallback only
+// Removed localStorage fallback to avoid cross-account leakage
 
 export function VSLChatKitPanel({
   theme,
@@ -60,6 +60,7 @@ export function VSLChatKitPanel({
       }
 
       try {
+        const { data: { user } } = await supabase.auth.getUser();
         const response = await fetch(CREATE_SESSION_ENDPOINT, {
           method: "POST",
           headers: {
@@ -67,6 +68,7 @@ export function VSLChatKitPanel({
           },
           body: JSON.stringify({
             workflow: { id: VSL_WORKFLOW_ID },
+            scope: { user_id: user?.id ?? null },
           }),
         });
 
@@ -94,7 +96,7 @@ export function VSLChatKitPanel({
         throw error instanceof Error ? error : new Error("Unable to start ChatKit session.");
       }
     },
-    []
+    [supabase]
   );
 
   const chatkit = useChatKit({
@@ -238,27 +240,12 @@ Please acknowledge this profile and confirm the details before we start creating
             console.info("[VSLChatKitPanel] Business profile injected from Supabase", profile);
           }
         } else {
-          // No profile found - try localStorage as fallback
-          const localData = localStorage.getItem(STORAGE_KEY);
-          if (localData) {
-            const profile = JSON.parse(localData);
-            const contextMessage = `BUSINESS PROFILE CONTEXT:
-
-${JSON.stringify(profile, null, 2)}
-
-Please acknowledge this profile and confirm the details before we start creating the VSL.`;
-            chatkit.sendUserMessage({ text: contextMessage });
-            if (isDev) {
-              console.info("[VSLChatKitPanel] Profile injected from localStorage (migration)");
-            }
-          } else {
-            // No profile at all
-            chatkit.sendUserMessage({ 
-              text: "I don't see a business profile set up yet. Please go to Profile Setup first to save your business details, then come back here. This helps me create a much better VSL for you!" 
-            });
-            if (isDev) {
-              console.warn("[VSLChatKitPanel] No business profile found");
-            }
+          // No profile at all
+          chatkit.sendUserMessage({ 
+            text: "I don't see a business profile set up yet. Please go to Profile Setup first to save your business details, then come back here. This helps me create a much better VSL for you!" 
+          });
+          if (isDev) {
+            console.warn("[VSLChatKitPanel] No business profile found");
           }
           setProfileInjected(true);
         }

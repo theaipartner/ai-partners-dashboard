@@ -11,6 +11,7 @@ import {
 } from "@/lib/config";
 import { ErrorOverlay } from "./ErrorOverlay";
 import type { ColorScheme } from "@/hooks/useColorScheme";
+import { createClient } from "@/lib/supabase/client";
 
 export type FactAction = {
   type: "save";
@@ -48,6 +49,7 @@ export function ChatKitPanel({
   onResponseEnd,
   onThemeRequest,
 }: ChatKitPanelProps) {
+  const supabase = createClient();
   const processedFacts = useRef(new Set<string>());
   const [errors, setErrors] = useState<ErrorState>(() => createInitialErrors());
   const [isInitializingSession, setIsInitializingSession] = useState(true);
@@ -184,6 +186,7 @@ export function ChatKitPanel({
       }
 
       try {
+        const { data: { user } = { user: null } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } } as unknown as { data: { user: { id: string } | null } }));
         const response = await fetch(CREATE_SESSION_ENDPOINT, {
           method: "POST",
           headers: {
@@ -191,6 +194,7 @@ export function ChatKitPanel({
           },
           body: JSON.stringify({
             workflow: { id: WORKFLOW_ID },
+            scope: { user_id: user?.id ?? null },
           }),
         });
 
@@ -251,7 +255,7 @@ export function ChatKitPanel({
         }
       }
     },
-    [isWorkflowConfigured, setErrorState]
+    [isWorkflowConfigured, setErrorState, supabase]
   );
 
   const chatkit = useChatKit({

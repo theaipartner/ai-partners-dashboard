@@ -52,6 +52,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const apiBase = process.env.CHATKIT_API_BASE ?? DEFAULT_CHATKIT_BASE;
+    const effectiveUserId = parsedBody?.scope?.user_id ?? userId;
     const url = `${apiBase}/v1/chatkit/sessions`;
     const upstreamResponse = await fetch(url, {
       method: "POST",
@@ -62,7 +63,7 @@ export async function POST(request: Request): Promise<Response> {
       },
       body: JSON.stringify({
         workflow: { id: resolvedWorkflowId },
-        user: userId,
+        user: effectiveUserId,
       }),
     });
 
