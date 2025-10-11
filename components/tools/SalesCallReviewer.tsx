@@ -83,7 +83,7 @@ export function SalesCallReviewer({ onBack }: SalesCallReviewerProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Sales Call Reviewer</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you analyze and improve your sales conversations
+                  I&apos;m here to help you analyze and improve your sales conversations
                 </p>
               </div>
 

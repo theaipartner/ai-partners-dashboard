@@ -3,9 +3,7 @@
 import { useCallback, useState, useEffect } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import {
-  VSL_STARTER_PROMPTS,
   VSL_PLACEHOLDER,
-  VSL_GREETING,
   VSL_WORKFLOW_ID,
 } from "@/lib/vsl-config";
 import { CREATE_SESSION_ENDPOINT } from "@/lib/config";
@@ -206,7 +204,7 @@ export function VSLChatKitPanel({
         }
 
         // Fetch profile from Supabase
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('business_profiles')
           .select('*')
           .eq('user_id', user.id)
@@ -256,6 +254,7 @@ Please acknowledge this profile and confirm the details before we start creating
     }, 1000); // 1 second delay
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatkit.sendUserMessage, profileInjected, supabase]);
 
   if (isDev) {

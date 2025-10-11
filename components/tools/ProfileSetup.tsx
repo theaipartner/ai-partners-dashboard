@@ -38,6 +38,7 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
     idealClients: "",
   });
   const [isSaved, setIsSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const supabase = createClient();
@@ -96,12 +97,13 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
 
   const handleSaveProfile = useCallback(async () => {
     if (!userId) {
-      console.error("No user ID available");
+      setSaveError("You must be signed in to save your profile.");
       return;
     }
 
     setIsLoading(true);
     setIsSaved(false);
+    setSaveError(null);
 
     try {
       // Map component state to database fields
@@ -128,7 +130,7 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
 
       if (error) {
         console.error("Failed to save profile to Supabase:", error);
-        throw error;
+        throw new Error(error.message || "Failed to save profile");
       }
 
       console.log("Profile saved to Supabase:", profileData);
@@ -139,7 +141,10 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
       setTimeout(() => setIsSaved(false), 3000);
     } catch (error) {
       console.error("Failed to save profile:", error);
-      alert("Failed to save profile. Please try again.");
+      const errorMessage = error instanceof Error ? error.message : "Failed to save profile. Please try again.";
+      setSaveError(errorMessage);
+      // Clear error after 5 seconds
+      setTimeout(() => setSaveError(null), 5000);
     } finally {
       setIsLoading(false);
     }
@@ -331,9 +336,16 @@ export function ProfileSetup({ onBack }: ProfileSetupProps) {
 
             {/* Success Message */}
             {isSaved && (
-              <div className="mt-4 flex items-center justify-center gap-2 text-sm text-green-400">
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-green-500/10 border border-green-500/20 p-3 text-sm text-green-400">
                 <CheckCircle className="h-4 w-4" />
-                Profile saved and active
+                Profile saved successfully!
+              </div>
+            )}
+
+            {/* Error Message */}
+            {saveError && (
+              <div className="mt-4 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
+                {saveError}
               </div>
             )}
           </div>

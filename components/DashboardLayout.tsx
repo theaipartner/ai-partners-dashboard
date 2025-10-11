@@ -116,13 +116,19 @@ function UserSection() {
   const router = useRouter();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
 
   useEffect(() => {
     // Get initial user
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-    });
+    supabase.auth.getUser()
+      .then(({ data: { user } }) => {
+        setUser(user);
+      })
+      .catch((err) => {
+        console.error("Failed to get user:", err);
+        setError("Failed to load user");
+      });
 
     // Listen for auth changes
     const {
@@ -136,9 +142,16 @@ function UserSection() {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    await supabase.auth.signOut();
-    router.push("/signin");
-    setIsLoading(false);
+    setError(null);
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+      router.push("/signin");
+    } catch (err) {
+      console.error("Sign out error:", err);
+      setError("Failed to sign out. Please try again.");
+      setIsLoading(false);
+    }
   };
 
   const userEmail = user?.email || "Loading...";
@@ -155,6 +168,11 @@ function UserSection() {
           <p className="text-xs text-white/50">Agency Owner</p>
         </div>
       </div>
+      {error && (
+        <div className="mt-2 rounded-md bg-red-500/10 border border-red-500/20 p-2 text-xs text-red-400">
+          {error}
+        </div>
+      )}
       <Button
         variant="ghost"
         size="sm"

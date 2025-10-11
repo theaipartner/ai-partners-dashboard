@@ -83,7 +83,7 @@ export function SalesScriptCreation({ onBack }: SalesScriptCreationProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Sales Script Creation</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you create sales scripts that close more deals
+                  I&apos;m here to help you create sales scripts that close more deals
                 </p>
               </div>
 

@@ -88,7 +88,7 @@ export function OfferCreator({ onBack }: OfferCreatorProps) {
     console.log("Exporting offer...");
   }, []);
 
-  const handleTemplateSelect = (templateId: string, prompt: string) => {
+  const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplate(templateId);
     setShowChat(true);
     // The chat will open and we'll send the template prompt
@@ -163,7 +163,7 @@ export function OfferCreator({ onBack }: OfferCreatorProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Offer Creator</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you create an offer that your prospects can't refuse
+                  I&apos;m here to help you create an offer that your prospects can&apos;t refuse
                 </p>
               </div>
 
@@ -174,7 +174,7 @@ export function OfferCreator({ onBack }: OfferCreatorProps) {
                   return (
                     <button
                       key={template.id}
-                      onClick={() => handleTemplateSelect(template.id, template.prompt)}
+                      onClick={() => handleTemplateSelect(template.id)}
                       className="group flex flex-col items-center gap-3 rounded-lg border-2 border-slate-700 bg-slate-800 px-6 py-8 transition-all hover:border-blue-500 hover:bg-slate-750"
                     >
                       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-600/10 text-blue-500 transition-colors group-hover:bg-blue-600 group-hover:text-white">

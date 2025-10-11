@@ -1,4 +1,5 @@
 import { WORKFLOW_ID } from "@/lib/config";
+import { getOpenAIKey } from "@/lib/env";
 
 export const runtime = "edge";
 
@@ -18,16 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   let sessionCookie: string | null = null;
   try {
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
-      return new Response(
-        JSON.stringify({ error: "Missing OPENAI_API_KEY environment variable" }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-    }
+    const openaiApiKey = getOpenAIKey();
 
     const parsedBody = await safeParseJson<CreateSessionRequestBody>(request);
     const { userId, sessionCookie: resolvedSessionCookie } = await resolveUserId(request);

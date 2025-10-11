@@ -32,7 +32,7 @@ export default function SignInPage() {
       } else {
         router.push("/");
       }
-    } catch (err) {
+    } catch {
       setError("An unexpected error occurred");
     } finally {
       setIsLoading(false);
@@ -121,7 +121,7 @@ export default function SignInPage() {
           </form>
 
           <div className="mt-6 text-center text-sm">
-            <span className="text-white/50">Don't have an account? </span>
+            <span className="text-white/50">Don&apos;t have an account? </span>
             <Link href="/signup" className="font-medium text-white hover:text-white/80 transition-colors">
               Sign up
             </Link>

@@ -83,7 +83,7 @@ export function LandingPageCopywriter({ onBack }: LandingPageCopywriterProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Landing Page Copywriter</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you create landing page copy that converts visitors into customers
+                  I&apos;m here to help you create landing page copy that converts visitors into customers
                 </p>
               </div>
 

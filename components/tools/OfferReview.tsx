@@ -83,7 +83,7 @@ export function OfferReview({ onBack }: OfferReviewProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Offer Review</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you optimize your offer for maximum conversions
+                  I&apos;m here to help you optimize your offer for maximum conversions
                 </p>
               </div>
 

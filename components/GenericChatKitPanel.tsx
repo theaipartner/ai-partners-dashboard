@@ -130,6 +130,7 @@ export function GenericChatKitPanel({
     }, 800);
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatkit.sendUserMessage, selectedTemplate, templateSent]);
 
   return (

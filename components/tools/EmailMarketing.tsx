@@ -83,7 +83,7 @@ export function EmailMarketing({ onBack }: EmailMarketingProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Email Marketing Scripts</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you create email campaigns that engage and convert
+                  I&apos;m here to help you create email campaigns that engage and convert
                 </p>
               </div>
 

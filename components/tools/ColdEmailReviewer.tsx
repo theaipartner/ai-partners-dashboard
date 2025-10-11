@@ -83,7 +83,7 @@ export function ColdEmailReviewer({ onBack }: ColdEmailReviewerProps) {
               <div className="text-center">
                 <h2 className="text-4xl font-bold text-white mb-3">Welcome to Cold Email Reviewer</h2>
                 <p className="text-lg text-slate-400">
-                  I'm here to help you create cold emails that get responses and book meetings
+                  I&apos;m here to help you create cold emails that get responses and book meetings
                 </p>
               </div>
 
