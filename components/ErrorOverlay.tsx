@@ -26,13 +26,13 @@ export function ErrorOverlay({
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex h-full w-full flex-col justify-center rounded-[inherit] bg-white/85 p-6 text-center backdrop-blur dark:bg-slate-900/90">
-      <div className="pointer-events-auto mx-auto w-full max-w-md rounded-xl bg-white px-6 py-4 text-lg font-medium text-slate-700 dark:bg-transparent dark:text-slate-100">
-        <div>{content}</div>
+    <div className="pointer-events-none absolute inset-0 z-10 flex h-full w-full flex-col justify-center rounded-[inherit] bg-[#0A0A0A]/95 p-6 text-center backdrop-blur-xl">
+      <div className="pointer-events-auto mx-auto w-full max-w-md rounded-2xl border border-white/[0.08] bg-white/[0.03] px-6 py-8 backdrop-blur-2xl backdrop-saturate-150 shadow-2xl">
+        <div className="mb-4 text-base font-medium text-white/90 whitespace-pre-wrap">{content}</div>
         {error && onRetry ? (
           <button
             type="button"
-            className="mt-4 inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
+            className="mt-2 inline-flex items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-medium text-black shadow-lg transition-all hover:bg-white/90 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
             onClick={onRetry}
           >
             {retryLabel ?? "Restart chat"}

@@ -19,7 +19,21 @@ export async function POST(request: Request): Promise<Response> {
   }
   let sessionCookie: string | null = null;
   try {
-    const openaiApiKey = getOpenAIKey();
+    let openaiApiKey: string;
+    try {
+      openaiApiKey = getOpenAIKey();
+    } catch (error) {
+      console.error("[create-session] Environment error:", error);
+      return buildJsonResponse(
+        { 
+          error: "Server configuration error",
+          details: error instanceof Error ? error.message : "Missing OpenAI API key"
+        },
+        500,
+        { "Content-Type": "application/json" },
+        sessionCookie
+      );
+    }
 
     const parsedBody = await safeParseJson<CreateSessionRequestBody>(request);
     const { userId, sessionCookie: resolvedSessionCookie } = await resolveUserId(request);
@@ -27,12 +41,12 @@ export async function POST(request: Request): Promise<Response> {
     const resolvedWorkflowId =
       parsedBody?.workflow?.id ?? parsedBody?.workflowId ?? WORKFLOW_ID;
 
-    if (process.env.NODE_ENV !== "production") {
-      console.info("[create-session] handling request", {
-        resolvedWorkflowId,
-        body: JSON.stringify(parsedBody),
-      });
-    }
+    console.info("[create-session] handling request", {
+      resolvedWorkflowId,
+      userId: userId?.substring(0, 8) + '...',
+      hasApiKey: !!openaiApiKey,
+      environment: process.env.NODE_ENV,
+    });
 
     if (!resolvedWorkflowId) {
       return buildJsonResponse(
@@ -70,11 +84,18 @@ export async function POST(request: Request): Promise<Response> {
       | Record<string, unknown>
       | undefined;
 
+    console.info("[create-session] OpenAI response", {
+      status: upstreamResponse.status,
+      ok: upstreamResponse.ok,
+      hasClientSecret: !!(upstreamJson?.client_secret),
+    });
+
     if (!upstreamResponse.ok) {
       const upstreamError = extractUpstreamError(upstreamJson);
       console.error("OpenAI ChatKit session creation failed", {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
+        error: upstreamError,
         body: upstreamJson,
       });
       return buildJsonResponse(
@@ -103,8 +124,20 @@ export async function POST(request: Request): Promise<Response> {
     );
   } catch (error) {
     console.error("Create session error", error);
+    const errorMessage = error instanceof Error ? error.message : "Unexpected error";
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    
+    console.error("[create-session] Full error details:", {
+      message: errorMessage,
+      stack: errorStack,
+      type: error?.constructor?.name,
+    });
+    
     return buildJsonResponse(
-      { error: "Unexpected error" },
+      { 
+        error: errorMessage,
+        details: process.env.NODE_ENV !== "production" ? { stack: errorStack } : undefined
+      },
       500,
       { "Content-Type": "application/json" },
       sessionCookie
