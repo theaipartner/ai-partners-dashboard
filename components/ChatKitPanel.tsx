@@ -160,13 +160,12 @@ export function ChatKitPanel({
 
   const getClientSecret = useCallback(
     async (currentSecret: string | null) => {
-      if (isDev) {
-        console.info("[ChatKitPanel] getClientSecret invoked", {
-          currentSecretPresent: Boolean(currentSecret),
-          workflowId: WORKFLOW_ID,
-          endpoint: CREATE_SESSION_ENDPOINT,
-        });
-      }
+      console.info("[ChatKitPanel] getClientSecret invoked", {
+        currentSecretPresent: Boolean(currentSecret),
+        workflowId: WORKFLOW_ID,
+        endpoint: CREATE_SESSION_ENDPOINT,
+        environment: process.env.NODE_ENV,
+      });
 
       if (!isWorkflowConfigured) {
         const detail =
@@ -200,13 +199,11 @@ export function ChatKitPanel({
 
         const raw = await response.text();
 
-        if (isDev) {
-          console.info("[ChatKitPanel] createSession response", {
-            status: response.status,
-            ok: response.ok,
-            bodyPreview: raw.slice(0, 1600),
-          });
-        }
+        console.info("[ChatKitPanel] createSession response", {
+          status: response.status,
+          ok: response.ok,
+          bodyPreview: raw.slice(0, 200),
+        });
 
         let data: Record<string, unknown> = {};
         if (raw) {
@@ -328,24 +325,47 @@ export function ChatKitPanel({
       processedFacts.current.clear();
     },
     onError: ({ error }: { error: unknown }) => {
-      // Note that Chatkit UI handles errors for your users.
-      // Thus, your app code doesn't need to display errors on UI.
       console.error("ChatKit error", error);
+      // Show user-friendly error message
+      const errorMessage = error instanceof Error ? error.message : "ChatKit encountered an error";
+      setErrorState({ 
+        integration: `Chat error: ${errorMessage}`, 
+        retryable: true 
+      });
     },
   });
+
+  // Hide loading once control is available or after 3s timeout
+  useEffect(() => {
+    if (!isInitializingSession) return;
+
+    if (chatkit.control) {
+      console.info("[ChatKitPanel] ChatKit control ready");
+      setIsInitializingSession(false);
+      return;
+    }
+
+    const safetyTimeout = setTimeout(() => {
+      console.warn("[ChatKitPanel] Safety timeout - forcing initialization complete");
+      if (isMountedRef.current) {
+        setIsInitializingSession(false);
+      }
+    }, 3000);
+
+    return () => clearTimeout(safetyTimeout);
+  }, [chatkit.control, isInitializingSession]);
 
   const activeError = errors.session ?? errors.integration;
   const blockingError = errors.script ?? activeError;
 
-  if (isDev) {
-    console.debug("[ChatKitPanel] render state", {
-      isInitializingSession,
-      hasControl: Boolean(chatkit.control),
-      scriptStatus,
-      hasError: Boolean(blockingError),
-      workflowId: WORKFLOW_ID,
-    });
-  }
+  console.debug("[ChatKitPanel] render state", {
+    isInitializingSession,
+    hasControl: Boolean(chatkit.control),
+    scriptStatus,
+    hasError: Boolean(blockingError),
+    errors,
+    workflowId: WORKFLOW_ID,
+  });
 
   return (
     <div className="relative flex h-[90vh] w-full flex-col overflow-hidden bg-white shadow-sm transition-colors dark:bg-slate-900">
