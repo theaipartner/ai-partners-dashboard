@@ -261,16 +261,16 @@ export function ChatKitPanel({
       colorScheme: theme,
       color: {
         grayscale: {
-          hue: 220,
-          tint: 6,
-          shade: theme === "dark" ? -1 : -4,
+          hue: 240,
+          tint: 3,
+          shade: theme === "dark" ? -2 : -2,
         },
         accent: {
-          primary: theme === "dark" ? "#f1f5f9" : "#0f172a",
+          primary: theme === "dark" ? "#8b5cf6" : "#7c3aed",
           level: 1,
         },
       },
-      radius: "round",
+      radius: "soft",
     },
     startScreen: {
       greeting: GREETING,
@@ -335,26 +335,6 @@ export function ChatKitPanel({
     },
   });
 
-  // Hide loading once control is available or after 3s timeout
-  useEffect(() => {
-    if (!isInitializingSession) return;
-
-    if (chatkit.control) {
-      console.info("[ChatKitPanel] ChatKit control ready");
-      setIsInitializingSession(false);
-      return;
-    }
-
-    const safetyTimeout = setTimeout(() => {
-      console.warn("[ChatKitPanel] Safety timeout - forcing initialization complete");
-      if (isMountedRef.current) {
-        setIsInitializingSession(false);
-      }
-    }, 3000);
-
-    return () => clearTimeout(safetyTimeout);
-  }, [chatkit.control, isInitializingSession]);
-
   const activeError = errors.session ?? errors.integration;
   const blockingError = errors.script ?? activeError;
 
@@ -368,7 +348,7 @@ export function ChatKitPanel({
   });
 
   return (
-    <div className="relative flex h-[90vh] w-full flex-col overflow-hidden bg-white shadow-sm transition-colors dark:bg-slate-900">
+    <div className="relative flex h-[90vh] w-full flex-col overflow-hidden rounded-md border border-slate-200/60 bg-white transition-colors dark:border-slate-800/60 dark:bg-slate-950">
       <ChatKit
         key={widgetInstanceKey}
         control={chatkit.control}

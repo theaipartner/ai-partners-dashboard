@@ -103,16 +103,16 @@ export function VSLChatKitPanel({
       colorScheme: theme,
       color: {
         grayscale: {
-          hue: 220,
-          tint: 6,
-          shade: theme === "dark" ? -1 : -4,
+          hue: 240,
+          tint: 3,
+          shade: theme === "dark" ? -2 : -2,
         },
         accent: {
-          primary: theme === "dark" ? "#3b82f6" : "#2563eb",
+          primary: theme === "dark" ? "#8b5cf6" : "#7c3aed",
           level: 1,
         },
       },
-      radius: "round",
+      radius: "soft",
     },
     startScreen: {
       greeting: "👋 Hey! I'm loading your business profile...",
@@ -122,7 +122,7 @@ export function VSLChatKitPanel({
       placeholder: VSL_PLACEHOLDER,
     },
     threadItemActions: {
-      feedback: true,
+      feedback: false,
     },
     onClientTool: async (invocation: {
       name: string;
@@ -266,7 +266,7 @@ Please acknowledge this profile and confirm the details before we start creating
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg bg-white shadow-sm transition-colors dark:bg-slate-900">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-md border border-slate-200/60 bg-white transition-colors dark:border-slate-800/60 dark:bg-slate-950">
       <ChatKit
         control={chatkit.control}
         className="block h-full w-full"

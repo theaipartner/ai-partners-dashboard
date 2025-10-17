@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import { CREATE_SESSION_ENDPOINT } from "@/lib/config";
 import type { ColorScheme } from "@/hooks/useColorScheme";
 import { createClient } from "@/lib/supabase/client";
-import { ErrorOverlay } from "./ErrorOverlay";
 
 type GenericChatKitPanelProps = {
   theme: ColorScheme;
@@ -15,22 +14,7 @@ type GenericChatKitPanelProps = {
   onThemeRequest: (scheme: ColorScheme) => void;
 };
 
-type ErrorState = {
-  script: string | null;
-  session: string | null;
-  integration: string | null;
-  retryable: boolean;
-};
-
 const isDev = process.env.NODE_ENV !== "production";
-const isBrowser = typeof window !== "undefined";
-
-const createInitialErrors = (): ErrorState => ({
-  script: null,
-  session: null,
-  integration: null,
-  retryable: false,
-});
 
 export function GenericChatKitPanel({
   theme,
@@ -41,136 +25,18 @@ export function GenericChatKitPanel({
 }: GenericChatKitPanelProps) {
   const [templateSent, setTemplateSent] = useState(false);
   const supabase = createClient();
-  const [errors, setErrors] = useState<ErrorState>(() => createInitialErrors());
-  const [isInitializingSession, setIsInitializingSession] = useState(true);
-  const isMountedRef = useRef(true);
-  const [scriptStatus, setScriptStatus] = useState<
-    "pending" | "ready" | "error"
-  >(() =>
-    isBrowser && window.customElements?.get("openai-chatkit")
-      ? "ready"
-      : "pending"
-  );
-  const [widgetInstanceKey, setWidgetInstanceKey] = useState(0);
-
-  const setErrorState = useCallback((updates: Partial<ErrorState>) => {
-    setErrors((current) => ({ ...current, ...updates }));
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isBrowser) {
-      return;
-    }
-
-    let timeoutId: number | undefined;
-
-    const handleLoaded = () => {
-      if (!isMountedRef.current) {
-        return;
-      }
-      setScriptStatus("ready");
-      setErrorState({ script: null });
-    };
-
-    const handleError = (event: Event) => {
-      console.error("Failed to load chatkit.js", event);
-      if (!isMountedRef.current) {
-        return;
-      }
-      setScriptStatus("error");
-      const detail = (event as CustomEvent<unknown>)?.detail ?? "unknown error";
-      setErrorState({ script: `Error: ${detail}`, retryable: false });
-      setIsInitializingSession(false);
-    };
-
-    window.addEventListener("chatkit-script-loaded", handleLoaded);
-    window.addEventListener(
-      "chatkit-script-error",
-      handleError as EventListener
-    );
-
-    if (window.customElements?.get("openai-chatkit")) {
-      handleLoaded();
-    } else if (scriptStatus === "pending") {
-      timeoutId = window.setTimeout(() => {
-        if (!window.customElements?.get("openai-chatkit")) {
-          handleError(
-            new CustomEvent("chatkit-script-error", {
-              detail:
-                "ChatKit web component is unavailable. Verify that the script URL is reachable.",
-            })
-          );
-        }
-      }, 5000);
-    }
-
-    return () => {
-      window.removeEventListener("chatkit-script-loaded", handleLoaded);
-      window.removeEventListener(
-        "chatkit-script-error",
-        handleError as EventListener
-      );
-      if (timeoutId) {
-        window.clearTimeout(timeoutId);
-      }
-    };
-  }, [scriptStatus, setErrorState]);
-
-  const isWorkflowConfigured = Boolean(
-    workflowId && !workflowId.startsWith("wf_replace")
-  );
-
-  useEffect(() => {
-    if (!isWorkflowConfigured && isMountedRef.current) {
-      setErrorState({
-        session: "Workflow ID not configured for this tool.",
-        retryable: false,
-      });
-      setIsInitializingSession(false);
-    }
-  }, [isWorkflowConfigured, setErrorState]);
-
-  const handleResetChat = useCallback(() => {
-    setTemplateSent(false);
-    if (isBrowser) {
-      setScriptStatus(
-        window.customElements?.get("openai-chatkit") ? "ready" : "pending"
-      );
-    }
-    setIsInitializingSession(true);
-    setErrors(createInitialErrors());
-    setWidgetInstanceKey((prev) => prev + 1);
-  }, []);
 
   const getClientSecret = useCallback(
     async (currentSecret: string | null) => {
-      console.info("[GenericChatKitPanel] getClientSecret invoked", {
-        currentSecretPresent: Boolean(currentSecret),
-        workflowId,
-        endpoint: CREATE_SESSION_ENDPOINT,
-        environment: process.env.NODE_ENV,
-      });
-
-      if (!isWorkflowConfigured) {
-        const detail = "Workflow ID not configured for this tool.";
-        if (isMountedRef.current) {
-          setErrorState({ session: detail, retryable: false });
-          setIsInitializingSession(false);
-        }
-        throw new Error(detail);
+      if (isDev) {
+        console.info("[GenericChatKitPanel] getClientSecret invoked", {
+          currentSecretPresent: Boolean(currentSecret),
+          workflowId,
+        });
       }
 
-      if (isMountedRef.current) {
-        if (!currentSecret) {
-          setIsInitializingSession(true);
-        }
-        setErrorState({ session: null, integration: null, retryable: false });
+      if (!workflowId || workflowId.startsWith("wf_replace")) {
+        throw new Error("Workflow ID not configured");
       }
 
       try {
@@ -186,33 +52,10 @@ export function GenericChatKitPanel({
           }),
         });
 
-        const raw = await response.text();
-
-        console.info("[GenericChatKitPanel] createSession response", {
-          status: response.status,
-          ok: response.ok,
-          bodyPreview: raw.slice(0, 200),
-        });
-
-        let data: Record<string, unknown> = {};
-        if (raw) {
-          try {
-            data = JSON.parse(raw) as Record<string, unknown>;
-          } catch (parseError) {
-            console.error(
-              "Failed to parse create-session response",
-              parseError
-            );
-          }
-        }
+        const data = await response.json();
 
         if (!response.ok) {
-          const detail = extractErrorDetail(data, response.statusText);
-          console.error("Create session request failed", {
-            status: response.status,
-            body: data,
-          });
-          throw new Error(detail);
+          throw new Error(data.error || `Failed to create session: ${response.statusText}`);
         }
 
         const clientSecret = data?.client_secret as string | undefined;
@@ -220,28 +63,13 @@ export function GenericChatKitPanel({
           throw new Error("Missing client secret in response");
         }
 
-        if (isMountedRef.current) {
-          setErrorState({ session: null, integration: null });
-        }
-
         return clientSecret;
       } catch (error) {
         console.error("Failed to create ChatKit session", error);
-        const detail =
-          error instanceof Error
-            ? error.message
-            : "Unable to start ChatKit session.";
-        if (isMountedRef.current) {
-          setErrorState({ session: detail, retryable: true });
-        }
-        throw error instanceof Error ? error : new Error(detail);
-      } finally {
-        if (isMountedRef.current && !currentSecret) {
-          setIsInitializingSession(false);
-        }
+        throw error instanceof Error ? error : new Error("Unable to start ChatKit session.");
       }
     },
-    [isWorkflowConfigured, workflowId, setErrorState, supabase]
+    [workflowId, supabase]
   );
 
   const chatkit = useChatKit({
@@ -250,16 +78,16 @@ export function GenericChatKitPanel({
       colorScheme: theme,
       color: {
         grayscale: {
-          hue: 220,
-          tint: 6,
-          shade: theme === "dark" ? -1 : -4,
+          hue: 240,
+          tint: 3,
+          shade: theme === "dark" ? -2 : -2,
         },
         accent: {
-          primary: theme === "dark" ? "#3b82f6" : "#2563eb",
+          primary: theme === "dark" ? "#8b5cf6" : "#7c3aed",
           level: 1,
         },
       },
-      radius: "round",
+      radius: "soft",
     },
     startScreen: {
       greeting: "Loading...",
@@ -269,7 +97,7 @@ export function GenericChatKitPanel({
       placeholder,
     },
     threadItemActions: {
-      feedback: true,
+      feedback: false,
     },
     onClientTool: async (invocation: {
       name: string;
@@ -278,9 +106,6 @@ export function GenericChatKitPanel({
       if (invocation.name === "switch_theme") {
         const requested = invocation.params.theme;
         if (requested === "light" || requested === "dark") {
-          if (isDev) {
-            console.debug("[GenericChatKitPanel] switch_theme", requested);
-          }
           onThemeRequest(requested);
           return { success: true };
         }
@@ -288,38 +113,10 @@ export function GenericChatKitPanel({
       }
       return { success: false };
     },
-    onResponseStart: () => {
-      setErrorState({ integration: null, retryable: false });
-    },
     onError: ({ error }: { error: unknown }) => {
       console.error("ChatKit error", error);
-      const errorMessage = error instanceof Error ? error.message : "ChatKit encountered an error";
-      setErrorState({ 
-        integration: `Chat error: ${errorMessage}`, 
-        retryable: true 
-      });
     },
   });
-
-  // Hide loading once control is available or after 3s timeout
-  useEffect(() => {
-    if (!isInitializingSession) return;
-
-    if (chatkit.control) {
-      console.info("[GenericChatKitPanel] ChatKit control ready");
-      setIsInitializingSession(false);
-      return;
-    }
-
-    const safetyTimeout = setTimeout(() => {
-      console.warn("[GenericChatKitPanel] Safety timeout - forcing initialization complete");
-      if (isMountedRef.current) {
-        setIsInitializingSession(false);
-      }
-    }, 3000);
-
-    return () => clearTimeout(safetyTimeout);
-  }, [chatkit.control, isInitializingSession]);
 
   // Send template prompt when selected
   useEffect(() => {
@@ -336,89 +133,10 @@ export function GenericChatKitPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatkit.sendUserMessage, selectedTemplate, templateSent]);
 
-  const activeError = errors.session ?? errors.integration;
-  const blockingError = errors.script ?? activeError;
-
-  console.debug("[GenericChatKitPanel] render state", {
-    isInitializingSession,
-    hasControl: Boolean(chatkit.control),
-    scriptStatus,
-    hasError: Boolean(blockingError),
-    errors,
-    workflowId,
-  });
-
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg bg-white shadow-sm transition-colors dark:bg-slate-900">
-      <ChatKit
-        key={widgetInstanceKey}
-        control={chatkit.control}
-        className={
-          blockingError || isInitializingSession
-            ? "pointer-events-none opacity-0"
-            : "block h-full w-full"
-        }
-      />
-      <ErrorOverlay
-        error={blockingError}
-        fallbackMessage={
-          blockingError || !isInitializingSession
-            ? null
-            : "Loading assistant session..."
-        }
-        onRetry={blockingError && errors.retryable ? handleResetChat : null}
-        retryLabel="Restart chat"
-      />
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-md border border-slate-200/60 bg-white transition-colors dark:border-slate-800/60 dark:bg-slate-950">
+      <ChatKit control={chatkit.control} className="block h-full w-full" />
     </div>
   );
-}
-
-function extractErrorDetail(
-  payload: Record<string, unknown> | undefined,
-  fallback: string
-): string {
-  if (!payload) {
-    return fallback;
-  }
-
-  const error = payload.error;
-  if (typeof error === "string") {
-    return error;
-  }
-
-  if (
-    error &&
-    typeof error === "object" &&
-    "message" in error &&
-    typeof (error as { message?: unknown }).message === "string"
-  ) {
-    return (error as { message: string }).message;
-  }
-
-  const details = payload.details;
-  if (typeof details === "string") {
-    return details;
-  }
-
-  if (details && typeof details === "object" && "error" in details) {
-    const nestedError = (details as { error?: unknown }).error;
-    if (typeof nestedError === "string") {
-      return nestedError;
-    }
-    if (
-      nestedError &&
-      typeof nestedError === "object" &&
-      "message" in nestedError &&
-      typeof (nestedError as { message?: unknown }).message === "string"
-    ) {
-      return (nestedError as { message: string }).message;
-    }
-  }
-
-  if (typeof payload.message === "string") {
-    return payload.message;
-  }
-
-  return fallback;
 }
 
